@@ -1,0 +1,9 @@
+# Lab operator values. Terraform also sets managedNamespaces dynamically.
+replicaCount: 1
+installCRDs: true
+config:
+  managedNamespaces:
+    - elasticsearch
+# The official chart security defaults remain in force: non-root, no privilege
+# escalation, dropped capabilities, and a read-only root filesystem.
+

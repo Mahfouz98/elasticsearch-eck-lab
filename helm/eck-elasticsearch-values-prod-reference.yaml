@@ -1,0 +1,68 @@
+# REFERENCE ONLY: not consumed by lab Terraform. Replace every placeholder after sizing.
+fullnameOverride: production-es
+version: "<approved-elasticsearch-version>"
+http:
+  service:
+    spec:
+      type: ClusterIP
+  tls:
+    selfSignedCertificate:
+      disabled: false
+secureSettings:
+  - secretName: snapshot-settings # supplied by Vault/External Secrets or approved equivalent
+updateStrategy:
+  changeBudget:
+    maxUnavailable: 1
+volumeClaimDeletePolicy: DeleteOnScaledownOnly
+nodeSets:
+  - name: masters
+    count: 3
+    config:
+      node.roles: [master]
+    podTemplate:
+      spec:
+        automountServiceAccountToken: false
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    elasticsearch.k8s.elastic.co/cluster-name: production-es
+        containers:
+          - name: elasticsearch
+            resources:
+              requests: { cpu: "<measured>", memory: "<measured>" }
+              limits: { cpu: "<approved-limit>", memory: "<same-as-request>" }
+  - name: data-ingest
+    count: 3 # or more, based on measured capacity and resilience requirements
+    config:
+      node.roles: [data, ingest]
+      s3.client.default.endpoint: "<flashblade-s3-endpoint>"
+      s3.client.default.path_style_access: true
+    podTemplate:
+      spec:
+        automountServiceAccountToken: false
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    elasticsearch.k8s.elastic.co/cluster-name: production-es
+        containers:
+          - name: elasticsearch
+            resources:
+              requests: { cpu: "<measured>", memory: "<measured>" }
+              limits: { cpu: "<approved-limit>", memory: "<same-as-request>" }
+    volumeClaimTemplates:
+      - metadata: { name: elasticsearch-data }
+        spec:
+          accessModes: [ReadWriteOnce]
+          storageClassName: "<production-storage-class>"
+          resources:
+            requests: { storage: "<sized-from-retention-and-growth>" }
+ingress:
+  enabled: false
+# CPU, RAM, disk, node count, shard count, and retention require workload measurements.
+

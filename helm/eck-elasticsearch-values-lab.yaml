@@ -1,0 +1,121 @@
+fullnameOverride: ${cluster_name}
+version: ${elasticsearch_version}
+
+labels:
+  environment: lab
+
+http:
+  service:
+    metadata:
+      annotations:
+        traefik.ingress.kubernetes.io/service.serversscheme: "https"
+        traefik.ingress.kubernetes.io/service.serverstransport: "elasticsearch-es-backend-tls@kubernetescrd"
+
+    spec:
+      type: ClusterIP
+
+  tls:
+    certificate:
+      secretName: elastic-home-lab-tls
+
+secureSettings:
+  - secretName: snapshot-settings
+
+updateStrategy:
+  changeBudget:
+    maxUnavailable: 1
+
+volumeClaimDeletePolicy: DeleteOnScaledownOnly
+
+nodeSets:
+  - name: mixed
+    count: 3
+
+    config:
+      node.roles:
+        - master
+        - data
+        - ingest
+
+      s3.client.default.endpoint: "${s3_endpoint}"
+      s3.client.default.region: "us-east-1"
+      s3.client.default.path_style_access: true
+
+    podTemplate:
+      spec:
+        volumes:
+          - name: custom-truststore
+            secret:
+              secretName: elasticsearch-custom-truststore
+
+        automountServiceAccountToken: false
+        terminationGracePeriodSeconds: 120
+
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      elasticsearch.k8s.elastic.co/cluster-name: "${cluster_name}"
+
+        containers:
+          - name: elasticsearch
+
+            env:
+              - name: ES_JAVA_OPTS
+                value: >-
+                  -Djavax.net.ssl.trustStore=/usr/share/elasticsearch/config/custom-truststore/cacerts
+                  -Djavax.net.ssl.trustStorePassword=changeit
+
+            volumeMounts:
+              - name: custom-truststore
+                mountPath: /usr/share/elasticsearch/config/custom-truststore
+                readOnly: true
+
+            resources:
+              requests:
+                cpu: 500m
+                memory: 3Gi
+
+              limits:
+                cpu: "2"
+                memory: 3Gi
+
+        hostAliases:
+          - ip: "${s3_host_ip}"
+            hostnames:
+              - "s3.home.lab"
+
+    volumeClaimTemplates:
+      - metadata:
+          name: elasticsearch-data
+
+        spec:
+          accessModes:
+            - ReadWriteOnce
+
+          storageClassName: local-path
+
+          resources:
+            requests:
+              storage: "${pvc_size}"
+
+ingress:
+  enabled: true
+
+  className: traefik
+
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: "websecure"
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+  hosts:
+    - host: elastic.home.lab
+      path: /
+
+  tls:
+    enabled: true
+    secretName: elastic-home-lab-tls

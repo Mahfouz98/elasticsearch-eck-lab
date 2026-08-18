@@ -1,0 +1,105 @@
+# ============================================================
+# Terraform
+# ============================================================
+
+# Terraform working directories.
+# Contains downloaded providers/modules and can be very large.
+**/.terraform/*
+
+# Terraform state files.
+# State may contain sensitive information.
+*.tfstate
+*.tfstate.*
+
+# Terraform plan files.
+tfplan
+*.tfplan
+*.tfplan.*
+
+# Terraform variable files.
+# These may contain passwords, credentials, endpoints, etc.
+*.tfvars
+*.tfvars.json
+
+# Keep example variable files in Git.
+!*.tfvars.example
+
+# Terraform crash logs.
+crash.log
+crash.*.log
+
+# Terraform override files.
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform CLI configuration.
+.terraformrc
+terraform.rc
+
+
+# ============================================================
+# Secrets / Certificates / Keys
+# ============================================================
+
+secrets/
+**/secrets/
+
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+
+# Ignore certificates by default if locally generated.
+*.crt
+*.cer
+
+
+# ============================================================
+# Kubernetes / Helm local secret values
+# ============================================================
+
+*-secret.yaml
+*-secrets.yaml
+secret.yaml
+secrets.yaml
+
+# Local Helm override files.
+values.local.yaml
+values-secret.yaml
+values-secrets.yaml
+
+
+# ============================================================
+# Editor / IDE
+# ============================================================
+
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+
+# ============================================================
+# Operating System
+# ============================================================
+
+.DS_Store
+Thumbs.db
+
+
+# ============================================================
+# Temporary / generated files
+# ============================================================
+
+*.tmp
+*.temp
+*.bak
+*.backup
+*.log
+
+tmp/
+temp/

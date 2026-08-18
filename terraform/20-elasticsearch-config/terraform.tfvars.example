@@ -1,0 +1,10 @@
+s3_endpoint           = "http://192.168.1.10:8333"
+s3_bucket             = "elasticsearch-lab-backups"
+s3_base_path          = "elasticsearch-lab"
+slm_schedule          = "0 0/15 * * * ?"
+slm_expire_after      = "1d"
+slm_min_count         = 4
+slm_max_count         = 96
+elasticsearch_ca_file = "../../secrets/http-ca.crt"
+# Supply TF_VAR_elasticsearch_password in your shell; do not put it here.
+
